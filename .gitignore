@@ -1,0 +1,19 @@
+# Caches Python
+__pycache__/
+*.pyc
+
+# Archives des étapes de développement (livraisons personnelles, pas du code source)
+versions/
+*.tar.gz
+
+# Éditeurs et système
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Données personnelles : ne JAMAIS les publier (elles sont normalement dans ~/.config/sarah, hors du projet)
+annuaire.json
+config.json
+sauvegarde-telephone-*.vcf
+*.vcf

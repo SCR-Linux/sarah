@@ -1,0 +1,2 @@
+# Seule dépendance Python : Qt 6 (testé avec 6.9). Sous Debian / Parrot OS : sudo apt install python3-pyqt6
+PyQt6>=6.5

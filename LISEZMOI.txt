@@ -1,0 +1,180 @@
+Sarah - étape 8 : annuaire (contacts), profils, interface condensée
+
+Lancer (depuis le dossier ~/Workzone/Sarah) :
+    python3 -m appli
+
+Mode démonstration (raccourcis cachés pour simuler un appel) :
+    python3 -m appli --demo
+    Ctrl+Maj+0 : aucun appel
+    Ctrl+Maj+1 : le téléphone sonne (affiche un faux numéro)
+    Ctrl+Maj+2 : appel en cours
+
+Tests automatiques (sans téléphone ni réseau) :
+    python3 -m unittest discover -s tests
+
+Fichiers créés par Sarah :
+    ~/.config/sarah/config.json          réglages (cases, adresse IP et téléphone Bluetooth)
+    ~/.config/autostart/sarah.desktop    démarrage automatique de la session
+
+À cette étape, les boutons vert, rouge et M n'envoient toujours rien au
+téléphone : leurs actions s'affichent seulement dans le terminal.
+Le lancement « en arrière-plan » est enregistré mais pas encore appliqué :
+il le sera avec l'icône de la zone de notification (étape 3).
+
+Nouveautés de l'étape 2b :
+    - « Vérifier » (liaison actuelle) rétablit la liaison si elle est perdue :
+      « Liaison rétablie » en vert, sinon la raison en rouge.
+    - L'état indique aussi le Bluetooth (en orange) : adaptateur absent ou éteint,
+      aucun téléphone choisi, téléphone non connecté au PC.
+    - Nouvelle ligne « Téléphone Bluetooth » : liste des téléphones appairés.
+    - Champ IP : curseur libre, blocs serrés, un clic sur un point ne fait rien.
+    - Les boutons passent sous leur ligne quand la fenêtre est trop étroite.
+
+Nouveautés de l'étape 2c :
+    - Groupe « Équipements Bluetooth » : liste propre à Sarah (copie des téléphones appairés
+      à l'ordinateur, lus en lecture seule), avec Utiliser, Définir par défaut,
+      Connecter / Déconnecter et Rafraîchir.
+    - Au lancement : le téléphone par défaut est utilisé en premier, sinon le dernier utilisé.
+    - Connecter / Déconnecter sont grisés pendant un appel.
+    - Les messages d'état trop longs passent à la ligne.
+
+Nouveautés de l'étape 2d (retouches de l'interface) :
+    - Espaces égaux entre les trois blocs ; Rafraîchir en premier ; la liste n'affiche que le nom
+      (l'adresse apparaît en info-bulle après 1,5 s d'immobilité de la souris).
+    - Plus de coche ni de mention « utilisé / par défaut » : les boutons sont grisés à la place,
+      et « Déjà utilisé ! » / « Déjà par défaut ! » restent affichés tant que c'est vrai.
+    - Liste de largeur fixe (40 grands caractères) avec un faux téléphone TEMPORAIRE (jamais enregistré).
+    - Champ IP réduit à la largeur de « 255.255.255.255 ».
+
+Nouveautés de l'étape 2e :
+    - « Liste à jour » disparaît après 3 secondes.
+    - Liste des téléphones : largeur de 35 grands caractères ; faux téléphone renommé « TEST ».
+    - Taille de la fenêtre : par défaut ET minimale = la plus petite qui montre tout le contenu
+      (sur toutes les pages). Les boutons restent toujours à côté du champ « Changer l'IP ».
+
+Arborescence :
+    icons/      dark/ (…-d.png) et light/ (…-l.png) : 4 icônes chacun (sarah_passif, sarah_avertissement, sarah_pb, sarah_appel)
+    appli/      le code de Sarah
+    tests/      les tests automatiques
+    versions/   les archives de chaque étape (à toi)
+
+Étape 3 : icône de la zone de notification
+    - Clic gauche : ouvre ou ramène la fenêtre. Clic droit : Appeler..., Paramètres, Quitter.
+    - Fermer la fenêtre la masque ; seul « Quitter » arrête Sarah.
+    - Une seule Sarah à la fois : relancer Sarah ramène la fenêtre de la première.
+    - ATTENTION : « Toujours ouvrir Sarah en arrière-plan » est coché par défaut, donc
+      « python3 -m appli » seul n'affiche que l'icône. Pour forcer la fenêtre :
+          python3 -m appli --afficher
+
+Étape 4 : liaison surveillée
+    - Toutes les 5 secondes, Sarah mesure adb et le Bluetooth (lectures locales très légères).
+    - Icône : passif (tout connecté), nok (téléphone joignable mais pas de périphérique audio),
+      pb (liaison adb perdue), appel (pendant la sonnerie et l'appel). L'infobulle dit ce qui manque.
+    - Adb perdu : Sarah tente de le rétablir toute seule (toutes les 10 s, via Avahi).
+      Message « Débogage sans fil désactivé ou téléphone hors réseau » si Avahi ne voit pas le téléphone.
+    - Bluetooth : Sarah reconnecte le téléphone utilisé (toutes les 20 s), sauf pendant un appel,
+      et sauf si tu l'as déconnecté toi-même avec « Déconnecter » (jusqu'à « Connecter » ou au prochain lancement).
+    - Quitter : déconnecte le Bluetooth du téléphone et coupe la liaison adb.
+      Le débogage sans fil du téléphone et le Bluetooth de l'ordinateur ne sont pas touchés.
+    - Les icônes sont rognées pour avoir la même taille. Si un fichier manque, l'icône du système est utilisée.
+    - Mode démo : Ctrl+Maj+0 / 1 / 2 simulent aucun appel / sonnerie / appel (l'icône d'appel s'affiche).
+
+Étape 4b : l'infobulle dit « prêt pour appel » quand tout est connecté ; l'icône orange s'appelle
+    sarah_avertissement.png (seul nom reconnu) ; la reconnexion Bluetooth automatique est coupée
+    dès le clic sur « Déconnecter » (et non plus à la fin de la déconnexion).
+
+Étape 4c : deux jeux d'icônes. Sarah lit si le bureau est en thème clair ou sombre, choisit icons/light ou
+    icons/dark, et change d'icône toute seule si le thème change. Jeu manquant : l'autre jeu est utilisé.
+
+Étape 4d : bloc « Personnalisation » en tête des Paramètres, avec le réglage « Thème » (clair / sombre).
+    Il choisit le jeu d'icônes (icons/dark ou icons/light) et s'applique tout de suite. Sombre par défaut :
+    Sarah ne devine plus le thème du bureau. Si une icône est introuvable, le terminal indique le dossier cherché.
+
+ÉTAPE 5 (version 0.5.0) : appels réels
+--------------------------------------
+- Sarah lit l'état du téléphone toutes les 2 s (adb shell dumpsys telephony.registry) : repos / sonne / en appel.
+- Appeler (bouton vert ou Entrée), Raccrocher (rouge), M (coupe le micro) envoient la vraie commande au téléphone.
+  Avant chaque action, la liaison est vérifiée et rétablie via Avahi si besoin.
+  Raccrocher marche aussi pour un appel lancé depuis le téléphone.
+- Quand le téléphone sonne, une petite fenêtre toujours au premier plan montre le numéro, avec
+  Décrocher (vert) et Raccrocher (rouge). Elle disparaît quand la sonnerie s'arrête.
+  La croix ferme seulement la fenêtre (le téléphone continue de sonner, rien n'est raccroché).
+- Un échec d'action s'affiche en rouge sous la page pendant 6 s.
+- Les numéros sont strictement contrôlés (chiffres, + * # seulement) avant d'être envoyés.
+- Avec --demo, rien n'est envoyé au téléphone : Ctrl+Maj+0/1/2 simulent les états (Ctrl+Maj+1 ouvre la fenêtre de sonnerie).
+
+ÉTAPE 5b (version 0.5.1) : ajustements
+--------------------------------------
+- « Thème icônes » ; « Équipements Bluetooth » ; petit « ↺ » à côté des titres « Équipements Bluetooth »
+  (rafraîchir la liste) et « Liaison » (vérifier la liaison) ; message « Déconnexion en cours … ».
+- Fenêtre de sonnerie en bas à droite de l'écran.
+- Bouton M : après l'envoi, Sarah relit l'état réel du micro du téléphone (dumpsys audio) : le bouton montre
+  cet état, et un message rouge apparaît si le téléphone n'a rien changé.
+- Essai : python3 -m appli --sonnerie=15 simule une sonnerie 15 s après le lancement (pendant 20 s), pour
+  vérifier qu'elle passe devant un jeu. Rien n'est envoyé au téléphone.
+
+ÉTAPE 5c (version 0.5.2) : micro et Raccrocher
+-----------------------------------------------
+- Le micro du téléphone resté coupé (bouton M) est remis en marche automatiquement à la fin de chaque appel,
+  et vérifié au début de chaque appel, au lancement de Sarah et quand le téléphone redevient joignable.
+  Si la remise en marche échoue, M reste ambre et utilisable hors appel : un clic le remet en marche.
+- Raccrocher n'est jamais bloqué par une autre action en cours (M, Appeler...). Les autres actions se font
+  une à la fois, pour ne pas mélanger les commandes envoyées au téléphone.
+
+ÉTAPE 5d (version 0.5.3) : lecture correcte de l'état du micro (format réel de dumpsys audio sur Android 15).
+
+ÉTAPE 5e (version 0.5.4)
+------------------------
+- Bouton M remplacé par un micro dessiné (micro barré quand le micro est coupé).
+- Numéros espacés à la saisie, au collage et à l'affichage : « 01 23 45 67 89 » ; « +33 1 23 45 67 89 » pour
+  les numéros en +33. Autres cas (autre indicatif, * ou #, moins de 4 chiffres) : laissés tels quels.
+  Le numéro envoyé au téléphone n'a jamais d'espace.
+
+ÉTAPE 5f (version 0.5.5)
+------------------------
+- Espacement « +XX » : tout indicatif à deux chiffres (« +33 1 23 45 67 89 », « +44 7 91 11 23 45 6 »).
+  Moins de 4 chiffres, indicatifs à 1 ou 3 chiffres, * et # : laissés tels quels.
+- Paramètres > Personnalisation : case « Inclure les espaces lors de la copie d'un numéro » (cochée par défaut).
+  Décochée, « Copier » copie le numéro sans espaces (« +33612345678 ») ; l'affichage reste espacé.
+
+ÉTAPE 6a (version 0.6.0)
+------------------------
+- Fenêtre de sonnerie : type « affichage à l'écran » de KDE (comme l'indicateur de volume), pour passer devant un
+  jeu en plein écran. Sans bordure, avec sa croix.
+- Le bouton vert fait Décrocher pendant la sonnerie (en plus du bouton de la fenêtre de sonnerie).
+- Paramètres : version en pied de page et bouton « Sources » (liste des fichiers par dossiers ; un dossier s'ouvre
+  dans l'explorateur de fichiers, un fichier dans l'éditeur de texte du système, modifiable).
+
+ÉTAPE 6b (version 0.6.1) : pied de page des Paramètres descendu d'une ligne de titre ; rappel en démonstration.
+
+ÉTAPE 6c (version 0.6.2) : retrait du périphérique fictif « TEST » de la liste Bluetooth.
+
+ÉTAPE 6d (version 0.6.3) : reconnexion Bluetooth automatique lancée en arrière-plan, jamais interrompue ni doublée (comme l'ancien service) ; « Connexion déjà en cours » au lieu de « Échec ».
+
+ÉTAPE 6e (version 0.6.4) : connexion Bluetooth par le profil mains libres (busctl ConnectProfile), sans passer par le Bluetooth Low Energy ; repli sur « bluetoothctl connect » si busctl est absent.
+
+ÉTAPE 7 (version 0.7.0)
+-----------------------
+- Icône principale (fenêtre et barre des tâches) : icons/dark/sarah-d.png et icons/light/sarah-l.png, selon le
+  réglage « Thème icônes ». Si le fichier manque, l'icône d'appel de la zone de notification la remplace.
+- Nettoyage : les variantes d'essai de la fenêtre de sonnerie (--notif=bypass, --notif=normal) sont supprimées ;
+  seul le type « affichage à l'écran » reste (celui qui passe devant un jeu en plein écran).
+
+
+Étape 8 (version 0.8.0) : annuaire
+    Fichiers créés en plus :
+        ~/.config/sarah/annuaire.json                       annuaire (profils et contacts), lisible par toi seul
+        ~/.config/sarah/sauvegarde-telephone-*.vcf          sauvegarde automatique des contacts du téléphone avant toute écriture (les 3 dernières)
+    Page Annuaire : recherche (nom ou numéro), Ajouter, Importer, Exporter, Actualiser, menu (profils, tris).
+    Importer / Exporter : téléphone actif ou fichier .vcf. Actualiser : ajoute ce qui manque des deux côtés, ne supprime ni ne remplace rien.
+    Écriture dans le téléphone (adb) : NON TESTÉE sur un vrai téléphone. Premier essai conseillé avec un contact fictif.
+    Interface condensée : case dans Paramètres (redémarrage nécessaire).
+    Options : « Proposer d'enregistrer un numéro non répertorié », « Garder affiché le dernier numéro appelé après un appel ».
+    Fenêtre de sonnerie : nom de l'appelant s'il est dans l'annuaire du profil actif ; « Numéro masqué » si pas de numéro.
+
+Version 0.8.1 : « Supprimer tous les doublons » (menu de l'annuaire)
+    Supprime, dans l'annuaire de Sarah seulement, les contacts qui sont des doublons exacts :
+    même identité (prénom, nom, société ; majuscules et accents ignorés) ET tout leur contenu (numéros, e-mails, note)
+    se retrouve chez un autre contact. Type et mise en forme des numéros ignorés (06… = +33 6…).
+    Dans le doute, rien n'est supprimé. Confirmation avec la liste avant suppression. Le téléphone n'est pas modifié :
+    les suppressions n'y partent qu'avec Exporter > les suppressions.
