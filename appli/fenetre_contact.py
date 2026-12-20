@@ -24,7 +24,6 @@ from .dialogues_annuaire import confirmer
 from .theme import COULEUR_AVERTISSEMENT, COULEUR_ERREUR
 
 # Largeur commune des boutons ✕ et « + » : le « + » se place exactement sous le ✕ le plus bas
-LARGEUR_BOUTON = 34
 # Délai de survol immobile avant l'infobulle des ronds de numéro par défaut (millisecondes)
 DELAI_INFOBULLE_MS = 2000
 TEXTE_INFOBULLE = "Le numéro sélectionné sera appelé par défaut."

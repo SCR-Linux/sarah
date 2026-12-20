@@ -7,7 +7,7 @@ from PyQt6.QtGui import QBitmap, QIcon, QImage, QPainter, QPixmap, QRegion
 from PyQt6.QtWidgets import QApplication, QStyle
 
 from . import chemins_icones
-from .etats import LIAISON_APPEL, LIAISON_PB
+from .etats import LIAISON_APPEL
 
 # Icônes déjà construites, par (état, thème) : une seule lecture de fichier chacune
 _CACHE: dict[tuple[int, str], QIcon] = {}
@@ -93,8 +93,3 @@ def icone_fenetre() -> QIcon:
         # Fichier absent ou illisible : l'icône d'appel de la zone de notification la remplace
         _CACHE_PRINCIPALE[theme] = icone if not icone.isNull() else icone_liaison(LIAISON_APPEL)
     return _CACHE_PRINCIPALE[theme]
-
-
-def icone_de_depart() -> QIcon:
-    """Icône de la zone de notification avant la première mesure : problème majeur."""
-    return icone_liaison(LIAISON_PB)

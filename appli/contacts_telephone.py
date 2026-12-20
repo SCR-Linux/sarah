@@ -15,7 +15,7 @@ from . import reseau, vcf
 from .commande import OutilAbsent, lancer as _lancer
 from .config import DOSSIER_CONFIG
 from .contact import Contact
-from .reseau import ERREUR, OK, Resultat
+from .reseau import OK
 
 # Adresses du fournisseur de contacts d'Android
 URI_DONNEES = "content://com.android.contacts/data"
@@ -304,8 +304,3 @@ def _par_lots(elements: list, taille: int):
     """Découpe une liste en lots de « taille » éléments."""
     for i in range(0, len(elements), taille):
         yield elements[i:i + taille]
-
-
-def resultat_depuis(exception: Exception) -> Resultat:
-    """Transforme une erreur en Resultat (pour les tâches de fond de l'interface)."""
-    return Resultat(ERREUR, str(exception))

@@ -62,12 +62,6 @@ class _Colonne(QWidget):
         self._corps.addWidget(self.formulaire)
         self.message.setText(" ")
 
-    def a_des_modifications(self) -> bool:
-        """Vrai si le formulaire diffère du contact enregistré."""
-        if self.formulaire is None:
-            return False
-        return self.formulaire.contact().vers_dict() != self.contact_courant.copie().nettoyer().vers_dict()
-
     def montrer(self, texte: str, erreur: bool = False) -> None:
         self.message.setStyleSheet(f"color: {COULEUR_ERREUR if erreur else COULEUR_OK};")
         self.message.setText(texte)

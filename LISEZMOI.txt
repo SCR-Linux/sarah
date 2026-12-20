@@ -232,3 +232,8 @@ Version 0.11.0
 - Creer un profil : cadre de saisie a la taille de police de la question.
 - Modifier le contact : fleches gauche/droite (clavier hors saisie, et boutons) pour passer au contact precedent/suivant.
 - Mode condense : "+" a gauche au-dessus des lettres, engrenage (Parametres) a cote du menu.
+
+Version 1.0.0
+- Première version stable.
+- Un annuaire.json abime est mis de cote (annuaire.json.illisible) au lieu d'etre ecrase, avec un message au demarrage.
+- Nettoyage du code inutilise, README et CHANGELOG completes.

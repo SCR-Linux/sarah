@@ -95,14 +95,6 @@ def analyser(donnees: str) -> list[tuple[str, tuple[float, ...]]]:
     return segments
 
 
-def en_absolu(segments: list[tuple[str, tuple[float, ...]]]) -> str:
-    """Réécrit les segments en tracé SVG absolu (pour vérifier l'analyse en comparant avec l'original)."""
-    morceaux = []
-    for lettre, valeurs in segments:
-        morceaux.append(lettre + " ".join(f"{v:.5f}" for v in valeurs))
-    return " ".join(morceaux)
-
-
 # Tracés des deux combinés (grille de 24, comme les icônes « call » et « call_end » de Material Design, licence Apache 2.0)
 COMBINE_DECROCHER = (
     "M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20"

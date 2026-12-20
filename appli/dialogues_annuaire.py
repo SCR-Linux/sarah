@@ -111,15 +111,6 @@ def confirmer(parent: QWidget, titre: str, question: str, oui: str = "Oui", non:
     return boite.clickedButton() is bouton_oui
 
 
-def informer(parent: QWidget, titre: str, texte: str) -> None:
-    """Message d'information avec un bouton OK."""
-    boite = QMessageBox(parent)
-    boite.setWindowTitle(titre)
-    boite.setText(texte)
-    boite.setTextFormat(Qt.TextFormat.PlainText)
-    boite.exec()
-
-
 def confirmer_doublons(parent: QWidget, lignes: list[str]) -> bool:
     """Montre la liste des doublons à supprimer (une ligne par contact) ; renvoie True si l'utilisateur confirme."""
     fenetre = QDialog(parent)

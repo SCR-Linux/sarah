@@ -45,6 +45,8 @@ class Annuaire:
         self._actif = 0
         # Dernier tri choisi dans l'interface (enregistré avec l'annuaire)
         self.tri = "az"
+        # Nom du fichier mis de côté si l'annuaire était illisible (vide sinon)
+        self.fichier_illisible = ""
         self._charger()
 
     # ---------- Fichier ----------
@@ -52,10 +54,20 @@ class Annuaire:
     def _charger(self) -> None:
         """Lit le fichier ; s'il manque ou est illisible, crée les trois profils par défaut."""
         brut = None
+        # « abime » : le fichier existe mais son contenu est inutilisable (alors qu'un fichier absent ou inaccessible est normal)
+        abime = False
         try:
             if self._fichier.stat().st_size <= TAILLE_MAX_FICHIER:
                 brut = json.loads(self._fichier.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+                abime = not (isinstance(brut, dict) and isinstance(brut.get("profils"), list))
+            else:
+                abime = True
+        except ValueError:
+            abime = True
+        except OSError:
+            brut = None
+        if abime:
+            self._mettre_de_cote()
             brut = None
         if isinstance(brut, dict) and isinstance(brut.get("profils"), list):
             for profil in brut["profils"][:MAX_PROFILS]:
@@ -69,6 +81,15 @@ class Annuaire:
         if not self._profils:
             self._profils = [_profil_vide(nom) for nom in PROFILS_PAR_DEFAUT]
             self._actif = 0
+
+    def _mettre_de_cote(self) -> None:
+        """Un fichier présent mais illisible est conservé à part (« .illisible ») : le prochain enregistrement ne l'écrase pas."""
+        cible = self._fichier.with_name(self._fichier.name + ".illisible")
+        try:
+            os.replace(self._fichier, cible)
+            self.fichier_illisible = cible.name
+        except OSError:
+            pass
 
     def _profil_depuis_dict(self, donnees: dict) -> dict:
         """Reconstruit un profil depuis le fichier (nom unique, contacts nettoyés, identifiants uniques)."""

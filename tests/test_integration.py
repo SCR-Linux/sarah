@@ -141,13 +141,40 @@ class TestDispositionLettres(unittest.TestCase):
     def test_validation(self):
         import tempfile
         from pathlib import Path
-        from unittest import mock
         from appli import config as cfg
-        with tempfile.TemporaryDirectory() as dossier, mock.patch.object(cfg, "DOSSIER_CONFIG", Path(dossier)), \
-                mock.patch.object(cfg, "FICHIER_CONFIG", Path(dossier) / "config.json", create=True):
-            c = cfg.Config()
+        # Fichier de réglages temporaire : les vrais réglages ne sont jamais touchés
+        with tempfile.TemporaryDirectory() as dossier:
+            c = cfg.Config(Path(dossier) / "config.json")
             self.assertEqual(c.get("disposition_lettres"), "gauche")
             c.set("disposition_lettres", "droite")
             self.assertEqual(c.get("disposition_lettres"), "droite")
             with self.assertRaises(ValueError):
                 c.set("disposition_lettres", "milieu")
+
+
+class TestAnnuaireIllisible(unittest.TestCase):
+    def test_fichier_abime_mis_de_cote(self):
+        import tempfile
+        from pathlib import Path
+        from appli.annuaire import Annuaire
+        with tempfile.TemporaryDirectory() as dossier:
+            fichier = Path(dossier) / "annuaire.json"
+            fichier.write_text("{ pas du json", encoding="utf-8")
+            a = Annuaire(fichier)
+            # Le fichier abîmé est conservé à part, avant tout nouvel enregistrement
+            self.assertEqual(a.fichier_illisible, "annuaire.json.illisible")
+            self.assertEqual((Path(dossier) / "annuaire.json.illisible").read_text(encoding="utf-8"), "{ pas du json")
+            a.enregistrer()
+            self.assertTrue(fichier.exists())
+            # Un fichier sain, ou absent, ne déclenche rien
+            self.assertEqual(Annuaire(fichier).fichier_illisible, "")
+            self.assertEqual(Annuaire(Path(dossier) / "autre.json").fichier_illisible, "")
+
+    def test_structure_invalide(self):
+        import tempfile
+        from pathlib import Path
+        from appli.annuaire import Annuaire
+        with tempfile.TemporaryDirectory() as dossier:
+            fichier = Path(dossier) / "annuaire.json"
+            fichier.write_text('{"profils": 3}', encoding="utf-8")
+            self.assertEqual(Annuaire(fichier).fichier_illisible, "annuaire.json.illisible")

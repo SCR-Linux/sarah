@@ -32,7 +32,6 @@ GENRE_CONSEIL = "conseil"
 GENRE_INFO = "info"
 
 # Conseil affiché sous le titre « Sans nom »
-TEXTE_CONSEIL = "Ces contacts n'ont ni nom, ni prénom, ni société. Donne-leur un nom pour les retrouver facilement."
 
 def _d(*drapeaux) -> int:
     """Réunit des drapeaux Qt (alignement, retour à la ligne…) en un entier, comme l'attendent drawText et boundingRect."""

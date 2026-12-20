@@ -137,6 +137,10 @@ class FenetrePrincipale(QMainWindow):
         if hasattr(self.page_appel, "definir_disposition"):
             self.page_appel.definir_disposition(config.get("disposition_clavier"))
             self.page_parametres.disposition_change.connect(self.page_appel.definir_disposition)
+        # Annuaire illisible au démarrage : il a été mis de côté, l'utilisateur en est prévenu
+        if self.annuaire.fichier_illisible:
+            self.controleur.message.emit(
+                f"L'annuaire était illisible : il est conservé sous « {self.annuaire.fichier_illisible} » (dossier ~/.config/sarah).", True)
         # Place des lettres-repères de l'annuaire
         self.page_annuaire.zone.definir_disposition(config.get("disposition_lettres"))
         self.page_parametres.disposition_lettres_change.connect(self.page_annuaire.zone.definir_disposition)

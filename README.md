@@ -6,8 +6,8 @@ Sarah affiche les appels entrants dans une fenêtre toujours visible (même par-
 raccrocher, composer un numéro, couper le micro du téléphone, et garde une copie de l'annuaire du téléphone pour afficher
 le **nom de l'appelant**. Le son passe par le Bluetooth entre le téléphone et le PC ; les commandes passent par `adb` en débogage sans fil.
 
-> État du projet : **version 0.8 (bêta)**, développée et testée sur un seul poste (voir [Limites](#limites-connues)).
-> Les retours et les rapports de bogues sont les bienvenus.
+> État du projet : **version 1.0**, développée et testée sur un seul poste (voir [Limites](#limites-connues)).
+> Les retours et les rapports de bogues sont les bienvenus. Historique des versions : [CHANGELOG.md](CHANGELOG.md).
 
 ## Fonctions
 
@@ -17,7 +17,9 @@ le **nom de l'appelant**. Le son passe par le Bluetooth entre le téléphone et 
 - Page **Annuaire** : recherche, ajout / modification, **profils** (3 par défaut), import et export (téléphone ou fichier `.vcf`),
   « Actualiser » (ajoute ce qui manque des deux côtés sans rien supprimer), « Supprimer tous les doublons ».
 - Mode **interface condensée** (une seule page appel + annuaire).
-- Gestion des profils par copie de travail (Enregistrer / Annuler, annuler / refaire, renommage direct), lettres de navigation et gestionnaire de doublons par numéros dans l'annuaire.
+- Gestion des profils par copie de travail (Enregistrer / Annuler, annuler / refaire, renommage direct, glisser-déposer, raccourcis clavier), lettres de navigation (à gauche ou près de l'ascenseur) et gestionnaire de doublons par numéros dans l'annuaire.
+- Fenêtre « Modifier le contact » : flèches ← → pour passer d'un contact à l'autre.
+- Import : le numéro par défaut est le premier mobile, sinon le premier numéro.
 - **Liens d'appel** (`tel:`) : Sarah peut devenir l'application d'appel par défaut (bouton dans les Paramètres).
 - Commandes : `python3 -m appli --appeler NUMERO`, `--ajouter NUMERO`. Disposition du pavé (ordinateur / téléphone) réglable.
 - Reconnexion Bluetooth et adb automatiques, démarrage avec la session (optionnel), instance unique.
@@ -36,7 +38,7 @@ sudo apt install python3 python3-pyqt6 adb bluez avahi-daemon avahi-utils libx11
 # Active Avahi au démarrage
 sudo systemctl enable --now avahi-daemon
 # Récupère le projet
-git clone https://github.com/VOTRE-COMPTE/sarah.git
+git clone https://github.com/SCR-Linux/sarah.git
 cd sarah
 # Lance Sarah en affichant la fenêtre
 python3 -m appli --afficher
@@ -59,6 +61,7 @@ Ensuite : page **Paramètres** → saisir l'IP du téléphone → **Vérifier** 
 |---|---|
 | `~/.config/sarah/config.json` | Réglages (cases, IP, téléphone Bluetooth) |
 | `~/.config/sarah/annuaire.json` | Annuaire de Sarah (profils et contacts), droits 0600 |
+| `~/.config/sarah/annuaire.json.illisible` | Seulement si l'annuaire était abîmé : il est mis de côté (jamais écrasé) et Sarah repart d'un annuaire vide |
 | `~/.config/sarah/sauvegarde-telephone-*.vcf` | Sauvegardes automatiques des contacts du téléphone avant toute écriture (les 3 dernières) |
 | `~/.config/autostart/sarah.desktop` | Démarrage automatique de la session |
 
@@ -76,6 +79,17 @@ Ensuite : page **Paramètres** → saisir l'IP du téléphone → **Vérifier** 
 - **L'écriture de contacts dans le téléphone (export, actualiser) n'a pas été validée sur un vrai téléphone** : elle repose sur
   `adb shell content insert/delete`, que certains Android refusent. Une sauvegarde VCF est faite avant chaque écriture ; essaie d'abord avec un contact fictif.
 - Pas de son produit par Sarah (ni tonalités, ni DTMF) ; pas d'historique d'appels.
+
+## Raccourcis clavier (Gérer les profils)
+
+| Touches | Action |
+|---|---|
+| `Ctrl+S` / `Ctrl+W` | Enregistrer / fermer |
+| `Ctrl+N` / `Ctrl+R` / `F2` | Créer / renommer |
+| `Ctrl+C` / `Ctrl+D` | Copier / dupliquer le profil |
+| `Suppr` / `Maj+Suppr` | Supprimer / vider le profil |
+| `Maj+↑` / `Maj+↓` | Monter / descendre le profil |
+| `Ctrl+Z` / `Ctrl+Y` | Annuler / refaire |
 
 ## Tests
 
