@@ -38,11 +38,12 @@ class PageAppel(BaseAppel):
         grille.addWidget(self.bouton_copier, 1, 1)
         grille.addWidget(self.bouton_coller, 1, 2)
         grille.addWidget(self.bouton_effacer, 1, 3)
-        # Lignes 2 à 4 : touches 7 8 9 + / 4 5 6 * / 1 2 3 #
-        disposition = [["7", "8", "9", "+"], ["4", "5", "6", "*"], ["1", "2", "3", "#"]]
-        for numero_ligne, ligne in enumerate(disposition):
-            for numero_colonne, caractere in enumerate(ligne):
-                grille.addWidget(self._creer_touche(caractere), 2 + numero_ligne, numero_colonne)
+        # Lignes 2 à 4 : les chiffres 1 à 9 (disposition réglable), et dans la dernière colonne + / * / #
+        self._grille = grille
+        self._chiffres = {caractere: self._creer_touche(caractere) for caractere in "123456789"}
+        self.definir_disposition("ordinateur")
+        for numero_ligne, caractere in enumerate("+*#"):
+            grille.addWidget(self._creer_touche(caractere), 2 + numero_ligne, 3)
         # Ligne 5 : vert, 0, rouge, micro
         grille.addWidget(self.bouton_vert, 5, 0)
         grille.addWidget(self._creer_touche("0"), 5, 1)
@@ -55,6 +56,15 @@ class PageAppel(BaseAppel):
 
         # Applique l'état initial (aucun appel)
         self._mettre_a_jour_boutons()
+
+    def definir_disposition(self, nom: str) -> None:
+        """Place les chiffres : « ordinateur » (789 / 456 / 123) ou « telephone » (123 / 456 / 789). Les autres touches ne bougent pas."""
+        lignes = ["123", "456", "789"] if nom == "telephone" else ["789", "456", "123"]
+        for bouton in self._chiffres.values():
+            self._grille.removeWidget(bouton)
+        for numero_ligne, ligne in enumerate(lignes):
+            for numero_colonne, caractere in enumerate(ligne):
+                self._grille.addWidget(self._chiffres[caractere], 2 + numero_ligne, numero_colonne)
 
     def _creer_touche(self, caractere: str) -> QPushButton:
         """Crée une touche du pavé qui ajoute son caractère au numéro."""

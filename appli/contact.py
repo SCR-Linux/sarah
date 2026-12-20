@@ -84,6 +84,13 @@ class Contact:
 
     # ---------- Validation ----------
 
+    def definir_defaut_import(self) -> None:
+        """Numéro par défaut d'un contact importé, s'il n'en a pas déjà un (choisi dans le fichier) :
+        le premier numéro « mobile » ; sinon le premier numéro de la liste (y compris s'il est seul)."""
+        if self.defaut >= 0 or not self.numeros:
+            return
+        self.defaut = next((i for i, n in enumerate(self.numeros) if n["type"] == "mobile"), 0)
+
     def nettoyer(self) -> "Contact":
         """Remet tous les champs dans des formes et des limites sûres ; renvoie le contact lui-même."""
         self.id = _texte_une_ligne(self.id, 64) or uuid.uuid4().hex

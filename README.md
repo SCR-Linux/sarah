@@ -17,6 +17,9 @@ le **nom de l'appelant**. Le son passe par le Bluetooth entre le téléphone et 
 - Page **Annuaire** : recherche, ajout / modification, **profils** (3 par défaut), import et export (téléphone ou fichier `.vcf`),
   « Actualiser » (ajoute ce qui manque des deux côtés sans rien supprimer), « Supprimer tous les doublons ».
 - Mode **interface condensée** (une seule page appel + annuaire).
+- Gestion des profils par copie de travail (Enregistrer / Annuler, annuler / refaire, renommage direct), lettres de navigation et gestionnaire de doublons par numéros dans l'annuaire.
+- **Liens d'appel** (`tel:`) : Sarah peut devenir l'application d'appel par défaut (bouton dans les Paramètres).
+- Commandes : `python3 -m appli --appeler NUMERO`, `--ajouter NUMERO`. Disposition du pavé (ordinateur / téléphone) réglable.
 - Reconnexion Bluetooth et adb automatiques, démarrage avec la session (optionnel), instance unique.
 - Aucune connexion Internet : tout reste sur le réseau local.
 
@@ -29,7 +32,7 @@ appairage Bluetooth) et le réseau (IP fixe pour le téléphone). Le guide pas �
 
 ```bash
 # Paquets système (Debian / Parrot OS / Ubuntu)
-sudo apt install python3 python3-pyqt6 adb bluez avahi-daemon avahi-utils libx11-6 pipewire-audio
+sudo apt install python3 python3-pyqt6 adb bluez avahi-daemon avahi-utils libx11-6 xdg-utils pipewire-audio
 # Active Avahi au démarrage
 sudo systemctl enable --now avahi-daemon
 # Récupère le projet

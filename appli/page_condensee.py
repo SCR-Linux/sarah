@@ -1,6 +1,6 @@
 """Page condensée « Appel + Annuaire » : recherche, numéro, liste des contacts et cinq boutons carrés en bas."""
 
-from PyQt6.QtCore import QPoint, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QPoint, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout
 
 from . import icones_dessin
@@ -36,6 +36,8 @@ class PageCondensee(BaseAppel):
         # Boutons « + » (nouveau contact) et menu
         self.bouton_plus = self._bouton_plat(icones_dessin.icone_plus(), "Nouveau contact", lambda: controleur.ajouter())
         self.bouton_menu = self._bouton_plat(icones_dessin.icone_menu(), "Menu", self._ouvrir_menu)
+        # Engrenage (Paramètres), juste à côté du menu
+        self.bouton_parametres = self._bouton_plat(icones_dessin.icone_engrenage(), "Paramètres", controleur.parametres_demande.emit)
 
         # Cinq boutons carrés : appeler, micro, raccrocher, enregistrer, quitter
         self.creer_boutons_appel(taille_icone=34)
@@ -61,9 +63,12 @@ class PageCondensee(BaseAppel):
         haut.setSpacing(8)
         haut.addWidget(self.recherche, 1)
         haut.addWidget(champ, 1)
-        outils = QHBoxLayout()
-        outils.addStretch()
+        # « + » tout à gauche (au-dessus des lettres-repères) ; engrenage et menu à droite
+        self._outils = QHBoxLayout()
+        outils = self._outils
         outils.addWidget(self.bouton_plus)
+        outils.addStretch()
+        outils.addWidget(self.bouton_parametres)
         outils.addWidget(self.bouton_menu)
 
         page = QVBoxLayout(self)
@@ -74,6 +79,19 @@ class PageCondensee(BaseAppel):
         page.addWidget(self.zone, 1)
         page.addLayout(bas)
         self._mettre_a_jour_boutons()
+
+    def showEvent(self, evenement) -> None:
+        super().showEvent(evenement)
+        QTimer.singleShot(0, self._aligner_plus)
+
+    def _aligner_plus(self) -> None:
+        """Centre le « + » au-dessus de la colonne des lettres-repères (quand elle est à gauche de la liste)."""
+        decalage = 0
+        barre = self.zone.barre
+        if self.zone._disposition == "gauche" and barre.isVisible():
+            centre = barre.mapTo(self, QPoint(barre.width() // 2, 0)).x()
+            decalage = max(0, centre - self.bouton_plus.sizeHint().width() // 2 - self.layout().contentsMargins().left())
+        self._outils.setContentsMargins(decalage, 0, 0, 0)
 
     def _bouton_plat(self, icone, aide: str, action) -> QPushButton:
         bouton = QPushButton()

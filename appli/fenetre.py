@@ -17,7 +17,9 @@ from .page_annuaire import PageAnnuaire
 from .page_appel import PageAppel
 from .page_condensee import PageCondensee
 from .page_parametres import PageParametres
+from .dialogues_annuaire import confirmer
 from .etats import ETAT_EN_APPEL, ETAT_REPOS, ETAT_SONNE
+from .numero import formater
 from .icone import icone_fenetre
 
 
@@ -128,6 +130,16 @@ class FenetrePrincipale(QMainWindow):
         # Annuaire : enregistrer un numéro, appeler un contact, proposition après un appel reçu
         self.page_appel.enregistrer_demande.connect(self.controleur.enregistrer_numero)
         self.controleur.appeler_demande.connect(self._appeler_numero)
+        # Redémarrage demandé depuis les Paramètres (changement d'interface) : Sarah se ferme puis se relance
+        self.redemarrage_demande = False
+        self.page_parametres.redemarrer_demande.connect(self.redemarrer)
+        # Disposition du pavé numérique (absent en mode condensé)
+        if hasattr(self.page_appel, "definir_disposition"):
+            self.page_appel.definir_disposition(config.get("disposition_clavier"))
+            self.page_parametres.disposition_change.connect(self.page_appel.definir_disposition)
+        # Place des lettres-repères de l'annuaire
+        self.page_annuaire.zone.definir_disposition(config.get("disposition_lettres"))
+        self.page_parametres.disposition_lettres_change.connect(self.page_annuaire.zone.definir_disposition)
         self.controleur.parametres_demande.connect(self.afficher_parametres)
         self.proposition = FenetreProposition()
         self.proposition.acceptee.connect(self.ouvrir_creation)
@@ -257,6 +269,24 @@ class FenetrePrincipale(QMainWindow):
             self._montrer_message("Un appel est déjà en cours.")
             return
         self.page_appel.lancer_appel(numero)
+
+    def redemarrer(self) -> None:
+        """Ferme Sarah proprement ; __main__ la relance ensuite sur la page Paramètres."""
+        self.redemarrage_demande = True
+        self.quitter_demande.emit()
+
+    def action_externe(self, action: str, numero: str) -> None:
+        """Action venue de l'extérieur : « appeler » (menu de la souris), « ajouter » (idem) ou « lien » (clic sur un lien tel:)."""
+        if action == "ajouter":
+            self.afficher_et_lever("annuaire")
+            self.controleur.enregistrer_numero(numero)
+            return
+        if action == "lien":
+            # Un lien d'une page web ne doit jamais lancer un appel sans accord
+            self.afficher_et_lever("appel")
+            if not confirmer(self, "Appeler ?", f"Appeler le {formater(numero)} ?", oui="Appeler", non="Annuler"):
+                return
+        self._appeler_numero(numero)
 
     def _montrer_message(self, texte: str) -> None:
         """Affiche un message rouge sous la page pendant 6 secondes."""

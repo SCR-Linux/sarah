@@ -1,7 +1,8 @@
 """Détection des contacts en double dans l'annuaire de Sarah (sans Qt, donc testable seule).
 
 Règle : un contact B est un doublon d'un contact A (et peut être supprimé) quand
-- ils ont la même identité (prénom, nom, société), sans tenir compte des majuscules ni des accents ;
+- ils ont la même identité (prénom + nom mis bout à bout, société), sans tenir compte des majuscules ni des accents
+  (« Abel » « Fribour » et « Abel Fribour » écrit dans le seul prénom sont la même personne) ;
 - ET tout ce que B contient (numéros, e-mails, note) se retrouve chez A.
 Le type d'un numéro (mobile, fixe…) et sa mise en forme (« 06 12… » ou « +33 6 12… ») ne comptent pas.
 Dans le doute, rien n'est supprimé.
@@ -9,7 +10,7 @@ Dans le doute, rien n'est supprimé.
 
 import unicodedata
 
-from .contact import Contact, sans_accents
+from .contact import Contact, cle_numero, sans_accents
 from .numero import filtrer
 
 # Types considérés comme des lignes fixes (pour repérer un « fixe » qui commence par 06 ou 07)
@@ -71,7 +72,8 @@ def _qualite_nom(contact: Contact) -> int:
 
 
 def _identite(contact: Contact) -> tuple:
-    return tuple(sans_accents(" ".join(x.split())) for x in (contact.prenom, contact.nom, contact.societe))
+    """Identité : prénom + nom mis bout à bout (« Abel » + « Fribour » = « Abel Fribour » écrit dans le seul prénom), et société."""
+    return (sans_accents(" ".join(f"{contact.prenom} {contact.nom}".split())), sans_accents(" ".join(contact.societe.split())))
 
 
 def _note(contact: Contact) -> str:
@@ -108,6 +110,8 @@ def _prefere(contact: Contact) -> tuple:
     """
     return (
         -_qualite_nom(contact),
+        # À écriture égale, on garde le contact dont le nom est bien réparti entre prénom et nom
+        -sum(1 for champ in (contact.prenom, contact.nom) if champ.strip()),
         sum(_ecriture(n["numero"]) for n in contact.numeros),
         _incoherences_types(contact),
         0 if contact.tel_id else 1,
@@ -145,3 +149,28 @@ def planifier(contacts: list[Contact]) -> list[tuple[Contact, Contact]]:
             plan.append(trouve)
             restants.remove(trouve[1])
     return plan
+
+
+def cles_numeros(contact: Contact) -> set[str]:
+    """Clés de tous les numéros d'un contact (les 9 derniers chiffres) ; un numéro sans chiffre n'a pas de clé."""
+    return {cle_numero(n["numero"]) for n in contact.numeros if cle_numero(n["numero"])}
+
+
+def prochaine_paire(contacts: list[Contact], traites: set[str]) -> tuple[Contact, Contact] | None:
+    """Prochaine paire de « doublons par numéros » : deux contacts non traités qui ont un numéro en commun.
+
+    On cherche le premier contact (dans l'ordre de la liste) qui partage un numéro avec un contact non traité placé avant lui.
+    Quand un contact est traité (gardé ou supprimé), l'autre reste en jeu et se compare au doublon suivant.
+    """
+    premier_pour_cle: dict[str, Contact] = {}
+    for contact in contacts:
+        if contact.id in traites:
+            continue
+        cles = cles_numeros(contact)
+        for cle in sorted(cles):
+            autre = premier_pour_cle.get(cle)
+            if autre is not None and autre.id != contact.id:
+                return autre, contact
+        for cle in cles:
+            premier_pour_cle.setdefault(cle, contact)
+    return None

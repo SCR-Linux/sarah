@@ -6,6 +6,10 @@ Options :
                     que la fenêtre de sonnerie passe devant un jeu ; n'envoie rien au téléphone
     --arriere-plan  démarre sans fenêtre (icône seule dans la zone de notification)
     --afficher      force l'affichage de la fenêtre, même si Sarah est réglée pour s'ouvrir en arrière-plan
+    --page=parametres  ouvre la page Paramètres (utilisé pour le redémarrage)
+    --appeler N     appelle le numéro N (Sarah est lancée si besoin)
+    --ajouter N     ouvre l'enregistrement d'un contact avec le numéro N
+    tel:N           lien d'appel (Sarah demande confirmation avant d'appeler)
 """
 
 import os
@@ -15,7 +19,7 @@ import sys
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication
 
-from . import autostart, protocole, zone_notification
+from . import autostart, integration_bureau, protocole, selection, zone_notification
 from .config import Config
 from .fenetre import FenetrePrincipale
 from . import icone
@@ -37,7 +41,12 @@ def main() -> int:
     app.setWindowIcon(icone_fenetre())
     # Une seule Sarah à la fois : si une autre tourne déjà, on la réveille (sauf lancement en arrière-plan) et on s'arrête
     instance = InstanceUnique(protocole.nom_serveur(os.getuid()))
-    reveil = None if "--arriere-plan" in arguments else protocole.MESSAGE_AFFICHER
+    # Action demandée par la ligne de commande (--appeler, --ajouter, ou un lien tel:) : transmise à la Sarah ouverte
+    action = selection.action_depuis_arguments(arguments)
+    if action:
+        reveil = protocole.message_action(*action)
+    else:
+        reveil = None if "--arriere-plan" in arguments else protocole.MESSAGE_AFFICHER
     if instance.joindre_instance_existante(reveil):
         return 0
     if not instance.demarrer():
@@ -63,8 +72,14 @@ def main() -> int:
     # (le jeu d'icônes est changé en premier, puis les icônes sont redessinées)
     fenetre.page_parametres.theme_change.connect(icone.definir_theme)
     fenetre.page_parametres.theme_change.connect(lambda _nom: (app.setWindowIcon(icone_fenetre()), fenetre.setWindowIcon(icone_fenetre())))
-    # Un second lancement ramène la fenêtre devant
+    # Un second lancement ramène la fenêtre devant, ou demande une action (appeler, ajouter, lien tel:)
     instance.affichage_demande.connect(fenetre.afficher_et_lever)
+    instance.action_demandee.connect(fenetre.action_externe)
+    try:
+        # Garde à jour le fichier qui fait de Sarah l'application des liens d'appel, si l'utilisateur l'a choisi
+        integration_bureau.synchroniser()
+    except OSError as erreur:
+        print(f"[Sarah] Liens d'appel non mis à jour : {erreur}", file=sys.stderr)
 
     # Surveillance de la liaison (adb + Bluetooth), reconnexion automatique, icône d'appel
     surveillant = Surveillant(config)
@@ -113,12 +128,24 @@ def main() -> int:
     surveillant.demarrer()
     # Suivi des appels du téléphone (inactif en mode démonstration)
     fenetre.demarrer_suivi()
+    if action:
+        # Sarah vient d'être lancée par un lien d'appel ou une commande : exécute l'action une fois tout en place
+        QTimer.singleShot(1500, lambda: fenetre.action_externe(*action))
     if delai_sonnerie is not None:
         # Sonnerie simulée, puis fin de sonnerie 20 s plus tard
         QTimer.singleShot(delai_sonnerie * 1000, lambda: fenetre.appliquer_etat_appel(1, "+33612345678"))
         QTimer.singleShot((delai_sonnerie + 20) * 1000, lambda: fenetre.appliquer_etat_appel(0, ""))
+    if "--page=parametres" in arguments:
+        # Lancement après un redémarrage demandé depuis les Paramètres : revient sur cette page
+        QTimer.singleShot(0, lambda: fenetre.afficher_et_lever("parametres"))
     # Boucle principale
-    return app.exec()
+    code = app.exec()
+    if fenetre.redemarrage_demande:
+        # Redémarrage voulu : la fermeture propre a eu lieu (aboutToQuit) ; on libère le nom d'instance puis on relance Sarah
+        instance.arreter()
+        os.chdir(autostart.DOSSIER_PROJET)
+        os.execv(sys.executable, [sys.executable, "-m", autostart.NOM_PAQUET, "--afficher", "--page=parametres"])
+    return code
 
 
 # Lance main() quand le module est exécuté directement

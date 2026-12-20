@@ -18,8 +18,14 @@ INTERVALLE_ANIMATION = 350
 class LigneEtat(QLabel):
     """Texte « État : » suivi d'un résultat coloré ; le minuteur de l'animation ne tourne que pendant un test."""
 
-    def __init__(self) -> None:
+    def __init__(self, masquee_au_depart: bool = False) -> None:
         super().__init__()
+        # Si vrai : la ligne est invisible (mais garde sa place) tant qu'aucun test n'a été lancé
+        self._masquee_au_depart = masquee_au_depart
+        if masquee_au_depart:
+            politique = self.sizePolicy()
+            politique.setRetainSizeWhenHidden(True)
+            self.setSizePolicy(politique)
         # Le texte contient des balises de couleur
         self.setTextFormat(Qt.TextFormat.RichText)
         # Un message trop long passe à la ligne au lieu de dépasser de la fenêtre
@@ -38,6 +44,8 @@ class LigneEtat(QLabel):
         # Arrête l'animation et réécrit la ligne sans résultat
         self._minuteur.stop()
         self.setText("État :")
+        if self._masquee_au_depart:
+            self.setVisible(False)
 
     def afficher(self, resultat: Resultat) -> None:
         """Affiche un résultat avec la couleur de son niveau."""
@@ -48,6 +56,7 @@ class LigneEtat(QLabel):
         """Affiche plusieurs résultats côte à côte, séparés par « · », chacun dans sa couleur."""
         # Arrête l'animation
         self._minuteur.stop()
+        self.setVisible(True)
         morceaux = []
         for resultat in resultats:
             # Choisit la couleur selon le niveau, et échappe le message pour éviter toute balise venue d'ailleurs
@@ -60,6 +69,7 @@ class LigneEtat(QLabel):
         """Lance l'animation « Test en cours ... » (un point gras se déplace sur trois)."""
         # Repart de la première image et la dessine tout de suite
         self._image = 0
+        self.setVisible(True)
         self._dessiner()
         # Démarre le minuteur
         self._minuteur.start()

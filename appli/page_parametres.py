@@ -5,21 +5,25 @@ from html import escape
 
 from PyQt6.QtCore import QObject, QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QGraphicsOpacityEffect,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QRadioButton,
     QVBoxLayout,
     QWidget,
 )
 
-from . import __version__, autostart, bluetooth, reseau
+from . import __version__, autostart, bluetooth, integration_bureau, reseau
 from .champ_ip import ChampIP
 from .config import Config
 from .etats import ETAT_REPOS
 from .bascule import Bascule
 from . import icones_dessin
+from .dialogues_annuaire import confirmer
 from .fenetre_sources import FenetreSources
 from .groupe_bluetooth import GroupeBluetooth
 from .ligne_etat import LigneEtat
@@ -43,6 +47,12 @@ class PageParametres(QWidget):
     copie_espaces_change = pyqtSignal(bool)
     # Émis quand l'option « Garder affiché le dernier numéro appelé » change
     garder_numero_change = pyqtSignal(bool)
+    # Émis quand la disposition du pavé change (« ordinateur » ou « telephone »)
+    disposition_change = pyqtSignal(str)
+    # Émis quand la place des lettres-repères change (« gauche » ou « droite »)
+    disposition_lettres_change = pyqtSignal(str)
+    # Émis quand l'utilisateur accepte de redémarrer Sarah après un changement d'interface
+    redemarrer_demande = pyqtSignal()
     # Mode condensé : retour à la page précédente, et sortie de Sarah
     retour_demande = pyqtSignal()
     quitter_demande = pyqtSignal()
@@ -72,6 +82,24 @@ class PageParametres(QWidget):
         self.bascule_theme = Bascule("clair", "sombre")
         self.bascule_theme.setChecked(config.get("theme_icones") == "sombre")
         self.bascule_theme.toggled.connect(self._theme_change)
+        # Disposition du pavé : « ordinateur » (789 / 456 / 123) ou « téléphone » (123 / 456 / 789)
+        self.radio_ordinateur = QRadioButton("ordinateur")
+        self.radio_telephone = QRadioButton("téléphone")
+        self.radio_telephone.setChecked(config.get("disposition_clavier") == "telephone")
+        self.radio_ordinateur.setChecked(not self.radio_telephone.isChecked())
+        self._groupe_disposition = QButtonGroup(self)
+        self._groupe_disposition.addButton(self.radio_ordinateur)
+        self._groupe_disposition.addButton(self.radio_telephone)
+        self.radio_telephone.toggled.connect(lambda coche: self._disposition_change("telephone" if coche else "ordinateur"))
+        # Place des lettres-repères de l'annuaire : « à gauche » ou « à droite »
+        self.radio_lettres_gauche = QRadioButton("à gauche")
+        self.radio_lettres_droite = QRadioButton("à droite")
+        self.radio_lettres_droite.setChecked(config.get("disposition_lettres") == "droite")
+        self.radio_lettres_gauche.setChecked(not self.radio_lettres_droite.isChecked())
+        self._groupe_lettres = QButtonGroup(self)
+        self._groupe_lettres.addButton(self.radio_lettres_gauche)
+        self._groupe_lettres.addButton(self.radio_lettres_droite)
+        self.radio_lettres_droite.toggled.connect(lambda coche: self._lettres_change("droite" if coche else "gauche"))
         # Case « espaces à la copie » (cochée par défaut), enregistrée aussitôt
         self.case_copie_espaces = QCheckBox("Inclure les espaces lors de la copie d'un numéro")
         self.case_copie_espaces.setChecked(config.get("copie_avec_espaces"))
@@ -79,13 +107,21 @@ class PageParametres(QWidget):
         # Autres cases de l'Interface, enregistrées aussitôt (les deux dernières sont prises en compte tout de suite, la première au redémarrage)
         self.case_condensee = QCheckBox("Interface condensée (redémarrage nécessaire)")
         self.case_condensee.setChecked(config.get("interface_condensee"))
-        self.case_condensee.toggled.connect(lambda coche: self._enregistrer_reglage("interface_condensee", coche))
+        self.case_condensee.toggled.connect(self._condensee_change)
         self.case_proposer = QCheckBox("Proposer d'enregistrer un numéro non répertorié")
         self.case_proposer.setChecked(config.get("proposer_enregistrer"))
         self.case_proposer.toggled.connect(lambda coche: self._enregistrer_reglage("proposer_enregistrer", coche))
         self.case_garder = QCheckBox("Garder affiché le dernier numéro appelé après un appel")
         self.case_garder.setChecked(config.get("garder_dernier_numero"))
         self.case_garder.toggled.connect(self._garder_numero_change)
+        # Sarah comme application des liens d'appel (tel:) : un bouton qui s'efface une fois fait
+        self.bouton_appel_defaut = QPushButton("Définir Sarah comme application d'appel par défaut")
+        self.bouton_appel_defaut.setObjectName("petit")
+        self.bouton_appel_defaut.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.bouton_appel_defaut.clicked.connect(self._definir_appel_defaut)
+        self.etat_appel_defaut = QLabel("")
+        self.etat_appel_defaut.setWordWrap(True)
+        self._actualiser_appel_defaut()
         # Boutons du haut en mode condensé : retour et quitter (icônes)
         self.bouton_retour_page = self._creer_bouton_icone(icones_dessin.icone_retour_page(), "Retour")
         self.bouton_retour_page.clicked.connect(self.retour_demande)
@@ -124,7 +160,7 @@ class PageParametres(QWidget):
         self.bouton_verifier_actuelle.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.bouton_verifier_actuelle.setToolTip("Vérifier la liaison")
         self.bouton_verifier_actuelle.clicked.connect(self._verifier_actuelle)
-        self.etat_actuelle = LigneEtat()
+        self.etat_actuelle = LigneEtat(masquee_au_depart=True)
         # Ligne « Changer l'IP : [champ] Vérifier Enregistrer »
         self.champ = ChampIP()
         self.champ.modifie.connect(self._ip_modifiee)
@@ -132,7 +168,7 @@ class PageParametres(QWidget):
         self.bouton_verifier_ip.clicked.connect(self._tester_ip)
         self.bouton_enregistrer = self._creer_bouton("Enregistrer")
         self.bouton_enregistrer.clicked.connect(self._enregistrer_ip)
-        self.etat_ip = LigneEtat()
+        self.etat_ip = LigneEtat(masquee_au_depart=True)
         # Les trois boutons ont la même largeur (celle du plus large)
         boutons = (self.bouton_verifier_ip, self.bouton_enregistrer)
         self._largeur_bouton = max(bouton.sizeHint().width() for bouton in boutons)
@@ -163,25 +199,42 @@ class PageParametres(QWidget):
         ligne_theme.addWidget(QLabel("Thème icônes :"))
         ligne_theme.addWidget(self.bascule_theme)
         ligne_theme.addStretch()
+        ligne_disposition = QHBoxLayout()
+        ligne_disposition.addWidget(QLabel("Disposition des boutons pour composer un numéro : "))
+        ligne_disposition.addWidget(self.radio_ordinateur)
+        ligne_disposition.addWidget(self.radio_telephone)
+        ligne_disposition.addStretch()
+        ligne_lettres = QHBoxLayout()
+        ligne_lettres.addWidget(QLabel("Disposition des lettre-repères dans l'annuaire : "))
+        ligne_lettres.addWidget(self.radio_lettres_gauche)
+        ligne_lettres.addWidget(self.radio_lettres_droite)
+        ligne_lettres.addStretch()
         self._page = QVBoxLayout(self)
         page = self._page
         page.setContentsMargins(16, 16, 16, 16)
         page.setSpacing(6)
         ligne_titre_interface = QHBoxLayout()
+        if condense:
+            # Mode condensé : le bouton Retour est dans le coin supérieur gauche, avant « Interface »
+            ligne_titre_interface.addWidget(self.bouton_retour_page)
         ligne_titre_interface.addWidget(titre_personnalisation)
         ligne_titre_interface.addStretch()
-        if condense:
-            ligne_titre_interface.addWidget(self.bouton_retour_page)
-            ligne_titre_interface.addWidget(self.bouton_quitter_page)
-        else:
+        if not condense:
             self.bouton_retour_page.hide()
             self.bouton_quitter_page.hide()
         page.addLayout(ligne_titre_interface)
         page.addLayout(ligne_theme)
+        page.addLayout(ligne_disposition)
+        page.addLayout(ligne_lettres)
         page.addWidget(self.case_copie_espaces)
-        page.addWidget(self.case_condensee)
         page.addWidget(self.case_proposer)
         page.addWidget(self.case_garder)
+        ligne_appel_defaut = QHBoxLayout()
+        ligne_appel_defaut.addWidget(self.bouton_appel_defaut)
+        ligne_appel_defaut.addWidget(self.etat_appel_defaut, 1)
+        page.addLayout(ligne_appel_defaut)
+        # « Interface condensée » reste toujours la dernière option du bloc
+        page.addWidget(self.case_condensee)
         # Grand espace entre les groupes
         page.addSpacing(26)
         page.addWidget(titre_demarrage)
@@ -209,7 +262,16 @@ class PageParametres(QWidget):
         self.bouton_sources = self._creer_bouton("Sources")
         self.bouton_sources.clicked.connect(self._montrer_sources)
         page.addWidget(self.etiquette_version, alignment=Qt.AlignmentFlag.AlignHCenter)
-        page.addWidget(self.bouton_sources, alignment=Qt.AlignmentFlag.AlignHCenter)
+        if condense:
+            # Mode condensé : « Sources » reste au centre, « Quitter » est dans le coin inférieur droit, à sa hauteur
+            pied = QGridLayout()
+            pied.addWidget(self.bouton_sources, 0, 1, Qt.AlignmentFlag.AlignHCenter)
+            pied.addWidget(self.bouton_quitter_page, 0, 2, Qt.AlignmentFlag.AlignRight)
+            for colonne in range(3):
+                pied.setColumnStretch(colonne, 1)
+            page.addLayout(pied)
+        else:
+            page.addWidget(self.bouton_sources, alignment=Qt.AlignmentFlag.AlignHCenter)
 
         # État initial des boutons et de l'affichage de la liaison
         self._mettre_a_jour_boutons()
@@ -241,6 +303,53 @@ class PageParametres(QWidget):
             self._montrer_message_demarrage(f'<span style="color:{COULEUR_ERREUR}">Enregistrement impossible : {detail}</span>')
         # L'option est appliquée même si l'écriture sur disque a échoué
         self.copie_espaces_change.emit(coche)
+
+    def _condensee_change(self, coche: bool) -> None:
+        """Enregistre l'option, puis propose de redémarrer tout de suite (sinon elle servira au prochain lancement)."""
+        self._enregistrer_reglage("interface_condensee", coche)
+        if confirmer(self, "Interface condensée", "Redémarrer maintenant ?", oui="Oui", non="Non"):
+            self.redemarrer_demande.emit()
+
+    def _disposition_change(self, nom: str) -> None:
+        """Enregistre la disposition du pavé aussitôt, puis prévient la page Appel."""
+        try:
+            self._config.set("disposition_clavier", nom)
+            self._montrer_message_demarrage("")
+        except (OSError, ValueError) as erreur:
+            detail = escape(str(getattr(erreur, "strerror", None) or erreur))
+            self._montrer_message_demarrage(f'<span style="color:{COULEUR_ERREUR}">Enregistrement impossible : {detail}</span>')
+        self.disposition_change.emit(nom)
+
+    def _lettres_change(self, nom: str) -> None:
+        """Enregistre la place des lettres-repères aussitôt, puis prévient l'annuaire."""
+        try:
+            self._config.set("disposition_lettres", nom)
+            self._montrer_message_demarrage("")
+        except (OSError, ValueError) as erreur:
+            detail = escape(str(getattr(erreur, "strerror", None) or erreur))
+            self._montrer_message_demarrage(f'<span style="color:{COULEUR_ERREUR}">Enregistrement impossible : {detail}</span>')
+        self.disposition_lettres_change.emit(nom)
+
+    def _actualiser_appel_defaut(self) -> None:
+        """Montre le bouton, ou la mention « déjà fait » si Sarah gère déjà les liens d'appel."""
+        deja = integration_bureau.est_par_defaut()
+        self.bouton_appel_defaut.setVisible(not deja)
+        self.etat_appel_defaut.setText("Sarah est l'application d'appel par défaut." if deja else "")
+        self.etat_appel_defaut.setStyleSheet(f"color: {COULEUR_NEUTRE};")
+
+    def _definir_appel_defaut(self) -> None:
+        """Déclare Sarah gestionnaire des liens tel: et callto: (fichier .desktop + xdg-mime)."""
+        try:
+            reussi = integration_bureau.definir_par_defaut()
+        except OSError as erreur:
+            reussi = False
+            detail = str(getattr(erreur, "strerror", None) or erreur)
+        else:
+            detail = "xdg-mime a échoué"
+        self._actualiser_appel_defaut()
+        if not reussi:
+            self.etat_appel_defaut.setText(f"Impossible : {detail}.")
+            self.etat_appel_defaut.setStyleSheet(f"color: {COULEUR_ERREUR};")
 
     def _garder_numero_change(self, coche: bool) -> None:
         """Enregistre l'option aussitôt, puis prévient la page d'appel."""

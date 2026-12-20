@@ -178,3 +178,57 @@ Version 0.8.1 : « Supprimer tous les doublons » (menu de l'annuaire)
     se retrouve chez un autre contact. Type et mise en forme des numéros ignorés (06… = +33 6…).
     Dans le doute, rien n'est supprimé. Confirmation avec la liste avant suppression. Le téléphone n'est pas modifié :
     les suppressions n'y partent qu'avec Exporter > les suppressions.
+
+Version 0.9.0 : profils, lettres, liens d'appel, menu de la souris
+- Gérer les profils : travail sur une copie ; « Enregistrer » (en bas à gauche, visible seulement s'il y a un changement)
+  demande « Appliquer les modifications ? ». « Fermer » devient « Annuler » tant que rien n'est enregistré ; la croix,
+  Échap et « Annuler » ferment sans confirmation. Boutons : Créer, Renommer, Copier, Dupliquer, Vider, Supprimer (une ligne,
+  qui fixe la largeur minimale) ; flèches ▲ ▼ pour l'ordre. Un nom déjà pris ne ferme plus la fenêtre de renommage.
+- Menu de l'annuaire : coche alignée avec celle des tris, nombre de contacts après chaque profil.
+- Annuaire : colonne de lettres à gauche (seulement les lettres présentes), « Aucun doublon trouvé ».
+- Doublons : « Abel » + « Fribour » et « Abel Fribour » (tout dans le prénom) avec le même numéro : le second est supprimé.
+- Actualiser : le bouton de confirmation s'appelle « Confirmer ».
+- Liens d'appel tel: / callto: : bouton « Définir Sarah comme application d'appel par défaut » (Paramètres > Interface) ;
+  un clic sur un lien demande confirmation avant d'appeler. En ligne de commande : --appeler N, --ajouter N.
+
+Version 0.10.0 : doublons par numéros, formulaire de contact, profils, paramètres
+- Le menu de la souris à la sélection d'un numéro (v0.9.0) est supprimé, avec ses deux options : trop instable.
+  Les liens tel: et les commandes --appeler / --ajouter restent.
+- Annuaire : lettres centrées entre le bord de l'appli et le cadre du contact choisi ; plus de phrase jaune sous « Sans nom » ;
+  menu : « Gérer les doublons par numéros » (nouveau) et « Supprimer automatiquement tous les doublons ».
+- Gestionnaire de doublons par numéros : deux contacts qui ont un numéro en commun (mêmes 9 derniers chiffres), côte à côte.
+  Enregistrer / Garder / Supprimer (sans confirmation) sur chacun ; le contact traité sort du jeu, l'autre est comparé au
+  doublon suivant. Les modifications non enregistrées d'un contact qui reste en jeu sont conservées d'une paire à l'autre.
+- Formulaire de contact : plus de textes dans les cadres ; « + » sous les ✕ ; « Pas de numéro par défaut, choisir à chaque
+  appel. » ; premier numéro coché d'office pour un nouveau contact ; infobulle après 2 s d'immobilité sur un rond ;
+  taille minimale = taille d'ouverture, cadres de taille fixe ; ajouter / retirer une ligne ne bouge que ce qui est dessous ;
+  numéro limité à 15 caractères (sans « + » ni espaces), aussi dans le cadre du numéro de la page Appel.
+- Paramètres : disposition du pavé (ordinateur / téléphone) ; « Interface condensée » toujours en dernier, avec « Redémarrer
+  maintenant ? » (Oui : Sarah redémarre sur les Paramètres) ; lignes « État : » masquées (place réservée) tant que non utilisées ;
+  mode condensé : Retour en haut à gauche, Quitter en bas à droite à la hauteur de Sources.
+- Gérer les profils : renommage sur place (clic sur le nom d'une ligne déjà choisie, ou F2 ou « Renommer » ; le double-clic ne
+  fait rien : deuxième clic en moins d'une seconde) ; nom refusé = ancien nom remis + message 5 s sous les boutons ;
+  ← → et Ctrl+Z / Ctrl+Y pour annuler / refaire (grisés sans historique et après Enregistrer) ; coche dans une colonne fixe.
+
+Version 0.10.1
+- Nouveau contact : les boutons « + » ont la même forme que « ✕ ».
+- Gestionnaire de doublons par numéros : « Garder » et « Supprimer » ne reportent plus aucune modification non enregistrée.
+- Gérer les profils : raccourcis (Ctrl+S, W, N, R, C, D ; Maj+Suppr vider ; Suppr supprimer ; Maj+haut/bas déplacer),
+  cadre de renommage lisible (noir, texte blanc), glisser-déposer pour réordonner.
+- Annuaire : lettre « ? » en tête pour atteindre « Sans nom ».
+
+Version 0.10.2
+- Boutons « + » : même taille et même cadre que « ✕ » (taille imposée, plus dessiné au trait).
+
+Version 0.10.3
+- Boutons ✕ et « + » : cadres carrés de même taille.
+
+Version 0.10.4
+- Contacts importes : numero par defaut = premier mobile, sinon premier numero de la liste.
+
+Version 0.11.0
+- Nouveau contact : la hauteur minimale suit le contenu (lignes ajoutees ou retirees), les cadres ne sont plus ecrases.
+- Parametres : option "Disposition des lettre-reperes dans l'annuaire" (a gauche / a droite, pres de l'ascenseur).
+- Creer un profil : cadre de saisie a la taille de police de la question.
+- Modifier le contact : fleches gauche/droite (clavier hors saisie, et boutons) pour passer au contact precedent/suivant.
+- Mode condense : "+" a gauche au-dessus des lettres, engrenage (Parametres) a cote du menu.

@@ -3,6 +3,8 @@
 Toutes sont conçues sur une grille de 24 unités et renvoient un QIcon à deux états : blanc (actif) et gris (grisé).
 """
 
+import math
+
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 
@@ -154,6 +156,21 @@ def icone_menu() -> QIcon:
         for y in (6, 12, 18):
             _ligne(p, 4, y, 20, y)
     return _icone(lambda c: _pixmap_trait(dessin, c, epaisseur=2.6))
+
+
+def icone_engrenage() -> QIcon:
+    """Engrenage (8 dents et un trou central) : Paramètres."""
+    def dessin(p: QPainter) -> None:
+        points = []
+        for dent in range(8):
+            centre = dent * 45.0
+            # Pied de la dent, sommet, sommet, pied (rayon en unités de la grille, angle en degrés)
+            for rayon, ecart in ((7.4, -17.0), (10.2, -10.0), (10.2, 10.0), (7.4, 17.0)):
+                angle = math.radians(centre + ecart)
+                points += [12 + rayon * math.cos(angle), 12 + rayon * math.sin(angle)]
+        _polyligne(p, *points, points[0], points[1])
+        p.drawEllipse(QPointF(12, 12), 3.3, 3.3)
+    return _icone(lambda c: _pixmap_trait(dessin, c, epaisseur=2.0))
 
 
 def icone_disquette() -> QIcon:

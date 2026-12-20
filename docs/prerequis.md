@@ -17,6 +17,7 @@ Il faut donc préparer **le PC**, **le téléphone** et **le réseau**. Tout est
 | **adb** | Dialogue avec le téléphone (décrocher, raccrocher, composer, lire l'état et les contacts) | `sudo apt install adb` |
 | **BlueZ** (`bluetoothctl`) et **busctl** (paquet `systemd`) | Appairage et reconnexion Bluetooth automatique | `sudo apt install bluez` |
 | **Avahi** (`avahi-daemon` actif + `avahi-browse`) | Retrouve automatiquement le port du débogage sans fil | `sudo apt install avahi-daemon avahi-utils` puis `sudo systemctl enable --now avahi-daemon` |
+| **xdg-utils** (`xdg-mime`) | Facultatif : faire de Sarah l'application des liens d'appel `tel:` | `sudo apt install xdg-utils` |
 | **libX11** | Fenêtre de sonnerie « à l'écran » | `sudo apt install libx11-6` |
 | Un **adaptateur Bluetooth** | Audio des appels entre téléphone et PC | Intégré à la carte mère ou clé USB |
 | Un **serveur audio** avec Bluetooth « mains libres » (HFP) : PipeWire + WirePlumber (ou PulseAudio) | Le son de l'appel doit arriver dans le casque et le micro repartir vers le téléphone | `sudo apt install pipewire-audio` (voir « Configuration audio testée » ci-dessous) |

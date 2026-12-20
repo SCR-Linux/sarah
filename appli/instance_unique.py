@@ -14,6 +14,8 @@ class InstanceUnique(QObject):
 
     # Émis quand un second lancement demande d'afficher la fenêtre
     affichage_demande = pyqtSignal()
+    # Émis quand un second lancement demande une action : (« appeler » | « ajouter » | « lien », numéro)
+    action_demandee = pyqtSignal(str, str)
 
     def __init__(self, nom: str) -> None:
         super().__init__()
@@ -47,6 +49,12 @@ class InstanceUnique(QObject):
         self._serveur = serveur
         return True
 
+    def arreter(self) -> None:
+        """Cesse d'écouter et libère le nom (avant un redémarrage, pour que la nouvelle Sarah ne croie pas celle-ci encore là)."""
+        if self._serveur is not None:
+            self._serveur.close()
+        QLocalServer.removeServer(self._nom)
+
     def _nouvelle_connexion(self) -> None:
         """Un second lancement s'est connecté : on lira son message."""
         prise = self._serveur.nextPendingConnection()
@@ -60,3 +68,7 @@ class InstanceUnique(QObject):
         donnees = bytes(prise.read(protocole.TAILLE_MAX))
         if protocole.demande_affichage(donnees):
             self.affichage_demande.emit()
+            return
+        action = protocole.analyser_action(donnees)
+        if action:
+            self.action_demandee.emit(*action)

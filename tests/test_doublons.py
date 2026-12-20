@@ -172,3 +172,61 @@ class TestAnnuaire(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNomDansLePrenom(unittest.TestCase):
+    """Règle : « Abel » + « Fribour » et « Abel Fribour » (tout dans le prénom) avec le même numéro : on supprime le second."""
+
+    def test_nom_colle_dans_le_prenom(self):
+        a = Contact(id="a", prenom="Abel", nom="Fribour", numeros=[{"type": "mobile", "numero": "06 23 45 67 89"}], cree=2)
+        b = Contact(id="b", prenom="Abel Fribour", numeros=[{"type": "mobile", "numero": "06 23 45 67 89"}], cree=1)
+        for ordre in ([a, b], [b, a]):
+            plan = doublons.planifier(ordre)
+            self.assertEqual([(g.id, s.id) for g, s in plan], [("a", "b")])
+
+    def test_numero_different_rien_supprime(self):
+        a = Contact(id="a", prenom="Abel", nom="Fribour", numeros=[{"type": "mobile", "numero": "06 23 45 67 89"}])
+        b = Contact(id="b", prenom="Abel Fribour", numeros=[{"type": "mobile", "numero": "06 99 99 99 99"}])
+        self.assertEqual(doublons.planifier([a, b]), [])
+
+
+class TestDoublonsParNumeros(unittest.TestCase):
+    """Doublons par numéros : même clé (9 derniers chiffres) ; la paire suivante repart du contact resté en jeu."""
+
+    def _c(self, ident, *numeros):
+        return Contact(id=ident, prenom=ident, numeros=[{"type": "mobile", "numero": n} for n in numeros])
+
+    def test_paire_et_forme_internationale(self):
+        a, b = self._c("a", "06 12 34 56 78"), self._c("b", "+33 6 12 34 56 78")
+        self.assertEqual([c.id for c in doublons.prochaine_paire([a, b], set())], ["a", "b"])
+
+    def test_aucun_doublon(self):
+        self.assertIsNone(doublons.prochaine_paire([self._c("a", "0612345678"), self._c("b", "0612345679"), self._c("c")], set()))
+
+    def test_suite_apres_traitement(self):
+        a, b, c = (self._c(i, "0612345678") for i in "abc")
+        self.assertEqual([x.id for x in doublons.prochaine_paire([a, b, c], set())], ["a", "b"])
+        # a gardé : b est comparé à c
+        self.assertEqual([x.id for x in doublons.prochaine_paire([a, b, c], {"a"})], ["b", "c"])
+        # b supprimé : a est comparé à c
+        self.assertEqual([x.id for x in doublons.prochaine_paire([a, c], set())], ["a", "c"])
+        # tout est traité sauf un contact
+        self.assertIsNone(doublons.prochaine_paire([a, b, c], {"a", "b"}))
+
+    def test_numero_sans_chiffre_ignore(self):
+        self.assertIsNone(doublons.prochaine_paire([self._c("a", "*#"), self._c("b", "*#")], set()))
+
+
+class TestDefautImport(unittest.TestCase):
+    def _contact(self, types):
+        from appli.contact import Contact
+        c = Contact(numeros=[{"type": t, "numero": f"06000000{i:02d}"} for i, t in enumerate(types)])
+        c.nettoyer()
+        c.definir_defaut_import()
+        return c.defaut
+
+    def test_regles(self):
+        self.assertEqual(self._contact(["travail", "mobile", "mobile"]), 1)   # premier mobile
+        self.assertEqual(self._contact(["travail"]), 0)                       # seul numéro, pas mobile
+        self.assertEqual(self._contact(["travail", "domicile"]), 0)           # pas de mobile : le premier
+        self.assertEqual(self._contact([]), -1)                               # aucun numéro

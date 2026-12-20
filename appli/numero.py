@@ -7,6 +7,22 @@ CARACTERES_AUTORISES = "0123456789+*#"
 LONGUEUR_MAX = 32
 
 
+# Nombre maximal de caractères d'un numéro saisi, sans compter le « + » (et les espaces d'affichage)
+NUMERO_MAX = 15
+
+
+def limiter(brut: str) -> str:
+    """Coupe un numéro (sans espaces) après NUMERO_MAX caractères, le « + » n'étant pas compté."""
+    garde, compte = [], 0
+    for caractere in brut:
+        if caractere != "+":
+            if compte >= NUMERO_MAX:
+                continue
+            compte += 1
+        garde.append(caractere)
+    return "".join(garde)
+
+
 def filtrer(texte: str) -> str:
     """Retire tout caractère non autorisé, puis tronque à la longueur maximale."""
     # Ne garde que les caractères autorisés, dans leur ordre d'origine

@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QApplication, QLineEdit, QPushButton, QSizePolicy, Q
 
 from . import icones_dessin
 from .etats import ETAT_EN_APPEL, ETAT_REPOS, ETAT_SONNE
-from .numero import filtrer, formater
+from .numero import filtrer, formater, limiter
 
 # Temps pendant lequel le bouton rouge reste utilisable après un clic sur le vert (le suivi d'appel interroge le téléphone toutes les 2 s)
 DELAI_ATTENTE_APPEL_MS = 10000
@@ -127,7 +127,7 @@ class BaseAppel(QWidget):
         """Retire les caractères interdits et espace le numéro (« 01 23 45 67 89 »), en gardant le curseur."""
         if self._mise_en_forme:
             return
-        brut = filtrer(texte)
+        brut = limiter(filtrer(texte))
         voulu = formater(brut)
         if voulu == texte:
             return

@@ -199,6 +199,62 @@ class Annuaire:
         self._profils[indice]["nom"] = self._nom_valide(nom, exclure=indice)
         self._sauver()
 
+    def vider_profil(self, indice: int) -> None:
+        """Vide un profil (contacts, suppressions en attente et lien avec le téléphone) en gardant son nom."""
+        if not 0 <= indice < len(self._profils):
+            raise ErreurAnnuaire("Profil inconnu.")
+        self._profils[indice] = _profil_vide(self._profils[indice]["nom"])
+        self._sauver()
+
+    def deplacer_profil(self, indice: int, decalage: int) -> int:
+        """Monte (-1) ou descend (+1) un profil dans la liste ; renvoie sa nouvelle position."""
+        cible = indice + decalage
+        if not (0 <= indice < len(self._profils) and 0 <= cible < len(self._profils)):
+            return indice
+        self._profils[indice], self._profils[cible] = self._profils[cible], self._profils[indice]
+        # Le profil actif reste le même profil, même s'il a changé de place
+        if self._actif == indice:
+            self._actif = cible
+        elif self._actif == cible:
+            self._actif = indice
+        self._sauver()
+        return cible
+
+    def texte_nombre_contacts(self, indice: int) -> str:
+        """« (N contacts) » d'un profil."""
+        nombre = self.nombre_contacts_profil(indice)
+        return f"({nombre} contact{'s' if nombre > 1 else ''})"
+
+    def libelle_profil(self, indice: int) -> str:
+        """« Nom   (N contacts) », comme dans la fenêtre de gestion des profils et dans le menu."""
+        return f"{self._profils[indice]['nom']}   {self.texte_nombre_contacts(indice)}"
+
+    def etat(self) -> tuple:
+        """Instantané léger des profils (pour annuler / refaire dans la fenêtre de gestion). Les contacts ne sont pas copiés :
+        les opérations sur les profils remplacent des listes sans modifier les contacts eux-mêmes."""
+        return ([{**p, "contacts": list(p["contacts"]), "supprimes": list(p["supprimes"])} for p in self._profils], self._actif)
+
+    def restaurer(self, etat: tuple) -> None:
+        """Remet les profils dans l'état d'un instantané pris avec etat()."""
+        profils, actif = etat
+        self._profils = [{**p, "contacts": list(p["contacts"]), "supprimes": list(p["supprimes"])} for p in profils]
+        self._actif = actif
+
+    def brouillon(self) -> "Annuaire":
+        """Copie de travail des profils, qui n'écrit jamais dans le fichier (pour la fenêtre de gestion des profils)."""
+        copie = Annuaire.__new__(Annuaire)
+        copie._fichier, copie._auto, copie.tri, copie._actif = self._fichier, False, self.tri, self._actif
+        copie._profils = [
+            {"nom": p["nom"], "contacts": [c.copie() for c in p["contacts"]], "supprimes": list(p["supprimes"]), "telephone": p["telephone"]}
+            for p in self._profils
+        ]
+        return copie
+
+    def appliquer_brouillon(self, brouillon: "Annuaire") -> None:
+        """Remplace les profils par ceux du brouillon (ordre, noms, contenus, profil actif) et enregistre."""
+        self._profils, self._actif = brouillon._profils, brouillon._actif
+        self._sauver()
+
     def profil_vide(self, indice: int) -> bool:
         """Vrai si le profil n'a aucun contact."""
         return not self._profils[indice]["contacts"]
@@ -369,6 +425,7 @@ class Annuaire:
         pris: set[str] = set()
         for lu in lus:
             lu.nettoyer()
+            lu.definir_defaut_import()
             if lu.tel_id in connus or lu.tel_id in retires:
                 continue
             cible = next((c for c in libres.get(lu.empreinte(), []) if c.id not in pris), None)
@@ -408,6 +465,11 @@ class Annuaire:
             lu.nettoyer()
             if lu.tel_id in par_tel:
                 ancien = self.contacts[par_tel[lu.tel_id]]
+                # Le numéro par défaut déjà choisi dans Sarah est conservé s'il existe encore dans la version du téléphone
+                if 0 <= ancien.defaut < len(ancien.numeros):
+                    cle = doublons.cle_numero_stricte(ancien.numeros[ancien.defaut]["numero"])
+                    lu.defaut = next((i for i, n in enumerate(lu.numeros) if doublons.cle_numero_stricte(n["numero"]) == cle), -1)
+                lu.definir_defaut_import()
                 lu.id, lu.cree, lu.tel_modifie = ancien.id, ancien.cree or lu.cree, False
                 self.contacts[par_tel[lu.tel_id]] = lu
                 remplaces += 1
@@ -423,6 +485,7 @@ class Annuaire:
         maintenant = time.time()
         for lu in lus:
             lu.nettoyer()
+            lu.definir_defaut_import()
             if any(lu.meme_contenu(c) for c in self.contacts) or len(self.contacts) >= MAX_CONTACTS:
                 ignores += 1
                 continue

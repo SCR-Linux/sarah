@@ -39,10 +39,18 @@ VALEURS_PAR_DEFAUT = {
     "proposer_enregistrer": True,
     # Garder affiché le dernier numéro après un appel
     "garder_dernier_numero": False,
+    # Disposition des touches 1 à 9 du pavé : « ordinateur » (789 / 456 / 123) ou « telephone » (123 / 456 / 789)
+    "disposition_clavier": "ordinateur",
+    # Place des lettres-repères de l'annuaire : « gauche » (à gauche de la liste) ou « droite » (juste à gauche de l'ascenseur)
+    "disposition_lettres": "gauche",
 }
 
 # Valeurs permises pour le thème des icônes
 THEMES_ICONES = ("sombre", "clair")
+
+# Valeurs permises pour la disposition du pavé
+DISPOSITIONS_CLAVIER = ("ordinateur", "telephone")
+DISPOSITIONS_LETTRES = ("gauche", "droite")
 
 # Réglages contenant une adresse Bluetooth
 CLES_BLUETOOTH = ("bt_telephone", "bt_defaut")
@@ -85,6 +93,11 @@ class Config:
         # Un thème inconnu retombe sur « sombre »
         if self._valeurs["theme_icones"] not in THEMES_ICONES:
             self._valeurs["theme_icones"] = "sombre"
+        # Une disposition inconnue retombe sur « ordinateur »
+        if self._valeurs["disposition_clavier"] not in DISPOSITIONS_CLAVIER:
+            self._valeurs["disposition_clavier"] = "ordinateur"
+        if self._valeurs["disposition_lettres"] not in DISPOSITIONS_LETTRES:
+            self._valeurs["disposition_lettres"] = "gauche"
 
     def get(self, cle: str):
         """Renvoie la valeur d'un réglage."""
@@ -110,6 +123,10 @@ class Config:
         # Refuse un thème inconnu
         if cle == "theme_icones" and valeur not in THEMES_ICONES:
             raise ValueError("Thème invalide")
+        if cle == "disposition_clavier" and valeur not in DISPOSITIONS_CLAVIER:
+            raise ValueError("Disposition invalide")
+        if cle == "disposition_lettres" and valeur not in DISPOSITIONS_LETTRES:
+            raise ValueError("Disposition invalide")
         # La liste de Sarah est nettoyée avant d'être gardée
         if cle == "bt_liste":
             valeur = nettoyer_liste(valeur)

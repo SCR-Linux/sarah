@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from .contact import SECTION_SANS_NOM, Contact
+from .contact import Contact
 from .theme import COULEUR_AVERTISSEMENT, COULEUR_NEUTRE
 
 # Rôles de données d'un élément de la liste
@@ -243,8 +243,6 @@ class ListeContacts(QListWidget):
         for numero, (titre, contacts) in enumerate(sections):
             if titre:
                 self._ajouter(GENRE_ENTETE, texte=titre, premier=(numero == 0), selectionnable=False)
-            if titre == SECTION_SANS_NOM:
-                self._ajouter(GENRE_CONSEIL, texte=TEXTE_CONSEIL, selectionnable=False)
             for contact in contacts:
                 self._contacts[contact.id] = contact
                 nom, numeros = textes_contact(contact)
@@ -257,6 +255,14 @@ class ListeContacts(QListWidget):
             QTimer.singleShot(0, lambda: self.scrollToItem(a_choisir))
         else:
             self._selection_changee()
+
+    def aller_a_section(self, titre: str) -> None:
+        """Fait défiler la liste pour mettre le début de la section « titre » en haut."""
+        for rang in range(self.count()):
+            element = self.item(rang)
+            if element.data(ROLE_GENRE) == GENRE_ENTETE and element.data(ROLE_TEXTE) == titre:
+                self.scrollToItem(element, QAbstractItemView.ScrollHint.PositionAtTop)
+                return
 
     def _ajouter(self, genre: str, identifiant: str = "", texte: str = "", numeros: str = "", premier: bool = False, selectionnable: bool = True) -> QListWidgetItem:
         element = QListWidgetItem()

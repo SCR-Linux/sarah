@@ -22,11 +22,31 @@ from .dialogues_annuaire import (
     options_export_telephone,
 )
 from .fenetre_contact import FenetreContact
+from .fenetre_doublons_numeros import FenetreDoublonsNumeros
 from .fenetre_profils import FenetreProfils
 from .taches import Executeur
 
 # Libellés des tris, dans l'ordre du menu
 LIBELLES_TRI = ((TRI_AZ, "Trier de A à Z"), (TRI_ZA, "Trier de Z à A"), (TRI_RECENT, "Plus récents d'abord"), (TRI_ANCIEN, "Plus anciens d'abord"))
+
+
+class _Navigation:
+    """Passage au contact précédent / suivant dans la fenêtre « Modifier le contact » (ordre de la liste affichée)."""
+
+    def __init__(self, controleur: "ControleurAnnuaire") -> None:
+        self._controleur = controleur
+
+    def voisin(self, identifiant: str, decalage: int):
+        ordre = [c.id for _titre, contacts in self._controleur.annuaire.sections() for c in contacts]
+        if identifiant not in ordre:
+            return None
+        cible = ordre.index(identifiant) + decalage
+        if not 0 <= cible < len(ordre):
+            return None
+        return self._controleur.annuaire.trouver(ordre[cible])
+
+    def enregistrer(self, contact) -> None:
+        self._controleur._essayer(lambda: self._controleur.annuaire.modifier(contact), "Contact modifié.")
 
 
 class ControleurAnnuaire(QObject):
@@ -60,7 +80,7 @@ class ControleurAnnuaire(QObject):
     def ajouter(self, numero: str = "") -> None:
         """Ouvre la fenêtre de création d'un contact (avec ce numéro déjà rempli, s'il y en a un)."""
         contact = Contact(numeros=[{"type": "mobile", "numero": numero}] if numero else [])
-        fenetre = FenetreContact(self._fenetre, contact, "Nouveau contact")
+        fenetre = FenetreContact(self._fenetre, contact, "Nouveau contact", nouveau=True)
         if fenetre.exec() != FenetreContact.DialogCode.Accepted:
             return
         self._essayer(lambda: self.annuaire.ajouter(fenetre.contact()), "Contact enregistré.")
@@ -78,7 +98,7 @@ class ControleurAnnuaire(QObject):
         contact = self.annuaire.trouver(identifiant)
         if contact is None:
             return
-        fenetre = FenetreContact(self._fenetre, contact.copie(), "Modifier le contact")
+        fenetre = FenetreContact(self._fenetre, contact.copie(), "Modifier le contact", navigation=_Navigation(self))
         if fenetre.exec() != FenetreContact.DialogCode.Accepted:
             return
         self._essayer(lambda: self.annuaire.modifier(fenetre.contact()), "Contact modifié.")
@@ -123,11 +143,20 @@ class ControleurAnnuaire(QObject):
             self.message.emit(succes, False)
         self.change.emit()
 
+    def gerer_doublons_numeros(self) -> None:
+        """Ouvre le gestionnaire de doublons par numéros (deux contacts qui ont un numéro en commun)."""
+        fenetre = FenetreDoublonsNumeros(self._fenetre, self.annuaire, self.change.emit)
+        if not fenetre.trouve:
+            self.message.emit("Aucun doublon trouvé.", False)
+            return
+        fenetre.exec()
+        self.change.emit()
+
     def supprimer_doublons(self) -> None:
         """Supprime de l'annuaire de Sarah les contacts en double exact, après confirmation (le téléphone n'est pas touché)."""
         plan = self.annuaire.doublons()
         if not plan:
-            self.message.emit("Aucun doublon exact trouvé.", False)
+            self.message.emit("Aucun doublon trouvé.", False)
             return
         lignes = []
         for garde, supprime in plan:
@@ -170,9 +199,12 @@ class ControleurAnnuaire(QObject):
                 entree.setEnabled(not self._occupe)
                 entree.triggered.connect(lambda _c=False, a=action: a())
             menu.addSeparator()
-        for position, nom in enumerate(self.annuaire.noms_profils):
-            marque = "✔  " if position == self.annuaire.indice_actif else "      "
-            menu.addAction(marque + nom).triggered.connect(lambda _c=False, p=position: self.charger_profil(p))
+        for position in range(len(self.annuaire.noms_profils)):
+            # Coche et texte alignés comme les options de tri ; le nombre de contacts suit le nom
+            entree = menu.addAction(self.annuaire.libelle_profil(position))
+            entree.setCheckable(True)
+            entree.setChecked(position == self.annuaire.indice_actif)
+            entree.triggered.connect(lambda _c=False, p=position: self.charger_profil(p))
         menu.addAction("Gérer les profils…").triggered.connect(lambda _c=False: self.gerer_profils())
         menu.addSeparator()
         for tri, texte in LIBELLES_TRI:
@@ -181,7 +213,8 @@ class ControleurAnnuaire(QObject):
             entree.setChecked(tri == self.annuaire.tri)
             entree.triggered.connect(lambda _c=False, t=tri: self.definir_tri(t))
         menu.addSeparator()
-        menu.addAction("Supprimer tous les doublons").triggered.connect(lambda _c=False: self.supprimer_doublons())
+        menu.addAction("Gérer les doublons par numéros").triggered.connect(lambda _c=False: self.gerer_doublons_numeros())
+        menu.addAction("Supprimer automatiquement tous les doublons").triggered.connect(lambda _c=False: self.supprimer_doublons())
         if condense:
             menu.addSeparator()
             menu.addAction("Paramètres").triggered.connect(lambda _c=False: self.parametres_demande.emit())
@@ -324,7 +357,7 @@ class ControleurAnnuaire(QObject):
             self.message.emit("Tout est déjà à jour.", False)
             return
         resume = f"{len(pour_sarah)} contact(s) seront ajoutés à Sarah et {len(pour_telephone)} au téléphone."
-        if not confirmer(self._fenetre, "Actualiser ?", f"{resume}\nRien ne sera supprimé ni remplacé.", oui="Actualiser", non="Annuler"):
+        if not confirmer(self._fenetre, "Actualiser ?", f"{resume}\nRien ne sera supprimé ni remplacé.", oui="Confirmer", non="Annuler"):
             return
         try:
             self.annuaire.appliquer_rapprochement(liens, pour_sarah)

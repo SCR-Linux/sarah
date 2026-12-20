@@ -17,3 +17,24 @@ def demande_affichage(donnees: bytes) -> bool:
     """Indique si les octets reçus sont exactement la demande d'affichage (tout le reste est ignoré)."""
     # Aucune autre commande n'existe : seule la valeur exacte est acceptée
     return donnees.strip() == MESSAGE_AFFICHER
+
+
+def message_action(action: str, numero: str) -> bytes:
+    """Message « action:appeler:0612… » envoyé à l'instance déjà ouverte."""
+    return f"action:{action}:{numero}".encode("ascii", "ignore")
+
+
+def analyser_action(donnees: bytes) -> tuple[str, str] | None:
+    """Relit un message d'action reçu ; tout ce qui n'est pas exactement une action connue avec un numéro propre est ignoré."""
+    from .selection import ACTIONS, numero_propre
+
+    try:
+        texte = donnees.decode("ascii").strip()
+    except UnicodeDecodeError:
+        return None
+    morceaux = texte.split(":", 2)
+    if len(morceaux) != 3 or morceaux[0] != "action" or morceaux[1] not in ACTIONS:
+        return None
+    numero = numero_propre(morceaux[2])
+    # Le numéro doit déjà être propre : on refuse un message qui contenait autre chose
+    return (morceaux[1], numero) if numero and numero == morceaux[2] else None
